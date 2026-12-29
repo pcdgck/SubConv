@@ -78,8 +78,9 @@ async def provider(request: Request):
             status_code=400, detail="Missing required query parameter: url"
         )
 
+    user_agent = request.headers.get("User-Agent", "v2rayn")
     async with upstream_client() as client:
-        resp = await _fetch_remote_response(client, url, "v2rayn")
+        resp = await _fetch_remote_response(client, url, user_agent)
         result = await asyncio.to_thread(subscription.dump_proxies, await _parse_subscription(resp.text))
     return Response(content=result, headers=headers)
 

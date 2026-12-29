@@ -82,6 +82,23 @@ def test_programming_errors_remain_500(client, monkeypatch):
     assert client.get('/sub', params={'url': 'trojan://pw@example.com:443'}).status_code == 500
 
 
+def test_provider_forwards_client_user_agent(client, monkeypatch):
+    seen = []
+
+    async def fetch(client_, url, user_agent):
+        seen.append(user_agent)
+        return httpx.Response(200, text='trojan://pw@example.com:443#HK')
+
+    monkeypatch.setattr(routes, '_fetch_remote_response', fetch)
+    response = client.get(
+        '/provider',
+        params={'url': 'https://provider.example/sub'},
+        headers={'User-Agent': 'clash.meta/v1.19.33'},
+    )
+    assert response.status_code == 200
+    assert seen == ['clash.meta/v1.19.33']
+
+
 @pytest.mark.parametrize('path', ['/sub', '/provider'])
 def test_private_upstream_is_blocked_at_route(client, monkeypatch, path):
     async def resolve(*args): return ['127.0.0.1']
